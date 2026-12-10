@@ -2,7 +2,8 @@
  * Copyright (c) 2026 pe8sutd
  * SPDX-License-Identifier: Apache-2.0
  *
- * Half-duplex 8N1 UART.  One baud counter and one bit counter are shared by the
+ * Half-duplex 8N1 UART, baud rate = clk / 128 (115200 at 14.7456 MHz), so the
+ * baud counter just wraps around.  One baud counter and one bit counter are shared by the
  * receiver and the transmitter; an incoming start bit always wins.
  *
  * The receiver has no shift register: every data bit is handed over the moment
@@ -10,9 +11,7 @@
  */
 `default_nettype none
 
-module uart_rx_tx #(
-    parameter DIV = 174              // clk cycles per bit: 20 MHz / 115200
-) (
+module uart_rx_tx (
     input  wire       clk,
     input  wire       rst_n,
     input  wire       rxd,
@@ -24,41 +23,34 @@ module uart_rx_tx #(
     input  wire       tx_start,      // send the digit as one ASCII character
     input  wire [3:0] tx_digit
 );
-    localparam [7:0] FULL = DIV - 1;
-    localparam [7:0] HALF = DIV / 2 - 1;
-
     reg [1:0] sync;
-    reg [7:0] baud;
+    reg [6:0] baud;
     reg [3:0] cnt;                   // 0 = start bit, 1..8 = data, 9 = stop bit
     reg       rx_on, tx_on;
 
     wire rx    = sync[1];
-    wire tick  = (baud == 8'd0);
+    wire tick  = (baud == 7'd0);
     wire start = !rx_on && !rx;      // falling edge while not receiving
 
     always @(posedge clk) begin
         if (!rst_n) begin
             sync  <= 2'b11;
-            baud  <= 8'd0;
+            baud  <= 7'd0;
             cnt   <= 4'd0;
             rx_on <= 1'b0;
             tx_on <= 1'b0;
         end else begin
             sync <= {sync[0], rxd};
-            if (start) begin
-                rx_on <= 1'b1;
-                tx_on <= 1'b0;
+            if (start)         baud <= 7'd63;      // centre of the start bit
+            else if (tx_start) baud <= 7'd127;
+            else               baud <= baud - 7'd1;
+
+            if (start || tx_start) begin
+                rx_on <= start;
+                tx_on <= !start;
                 cnt   <= 4'd0;
-                baud  <= HALF;
-            end else if (tx_start) begin
-                tx_on <= 1'b1;
-                cnt   <= 4'd0;
-                baud  <= FULL;
-            end else if (!tick) begin
-                baud <= baud - 8'd1;
-            end else if (rx_on || tx_on) begin
-                baud <= FULL;
-                cnt  <= cnt + 4'd1;
+            end else if (tick && (rx_on || tx_on)) begin
+                cnt <= cnt + 4'd1;
                 // a start bit that is high again at its centre was a glitch
                 if (cnt == 4'd9 || (rx_on && cnt == 4'd0 && rx)) begin
                     rx_on <= 1'b0;

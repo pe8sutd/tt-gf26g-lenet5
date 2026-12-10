@@ -21,13 +21,13 @@ for g in range(G):
         for h in range(2):
             en, sg = word(k[2 * h] + k[2 * h + 1])
             b = neg6(W["t1"][g * N1 + m]) if h == 0 else "xxxxxx"
-            L.append(f"            {{2'd{g}, 1'b0, 3'd0, 3'd{2*m+h}}}: d = 24'b{b}_{sg}_{en};")
+            L.append(f"            {{2'd{g}, 2'd{m}, 3'd{6+h}}}: d = 24'b{b}_{sg}_{en};")
     for n in range(N2):
         k = W["w3"][g * N2 + n]
         for m in range(N1):
             en, sg = word(sum(k[m], []))
             b = neg6(W["t3"][g * N2 + n]) if m == 0 else "xxxxxx"
-            L.append(f"            {{2'd{g}, 1'b1, 3'd{n}, 3'd{m}}}: d = 24'b{b}_{sg}_{en};")
+            L.append(f"            {{2'd{g}, 2'd{m}, 3'd{n}}}: d = 24'b{b}_{sg}_{en};")
 O = []
 for g in range(G):
     for n in range(N2):
@@ -49,19 +49,17 @@ open(os.path.join(out, "weights.v"), "w").write(f"""/*
  */
 `default_nettype none
 
-// C1 (c3 = 0: k = 2*map + window half) and C3 (c3 = 1: map n, input map k)
+// C3: addr = {{input map, 3'd0..5 = map}}.  C1: addr = {{map, 2'b11, window half}}
 module rom_conv (
     input  wire [1:0] group,
-    input  wire       c3,
-    input  wire [2:0] n,
-    input  wire [2:0] k,
+    input  wire [4:0] addr,
     output wire [8:0] en,
     output wire [8:0] sg,
     output wire [5:0] bias
 );
     reg [23:0] d;                    // bias_sg_en
     always @*
-        case ({{group, c3, n & {{3{{c3}}}}, k}})
+        case ({{group, addr}})
 {nl.join(L)}
             default: d = 24'bx;
         endcase

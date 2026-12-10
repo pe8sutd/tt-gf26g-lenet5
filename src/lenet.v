@@ -102,7 +102,9 @@ module lenet (
     wire       is_c3 = (state == C3);
     wire [8:0] w_en, w_sg;           // weight != 0, weight > 0
     wire [5:0] w_bias;               // -threshold
-    rom_conv u_rom_conv (.group(group), .c3(is_c3), .n(n), .k(k[2:0]), .en(w_en), .sg(w_sg), .bias(w_bias));
+    // 24 words per group: C3 = {input map, n}, C1 = {map, 11, window half}
+    wire [4:0] w_addr = is_c3 ? {k[1:0], n} : {k[2:1], 2'b11, k[0]};
+    rom_conv u_rom_conv (.group(group), .addr(w_addr), .en(w_en), .sg(w_sg), .bias(w_bias));
 
     reg [8:0] x;
     integer i;
@@ -166,9 +168,10 @@ module lenet (
     // Scores wrap around; only their differences matter.  First maximum wins.
     reg  [SW-1:0] best;
     wire [SW-1:0] diff = best - head;
-    always @(posedge clk)
-        if (arg_run && (k == 4'd0 || diff[SW-1])) begin
-            best  <= head;
-            digit <= slot;
-        end
+    wire          clk_best;
+    clk_gate u_cg_best (.clk(clk), .en(arg_run && (k == 4'd0 || diff[SW-1])), .gclk(clk_best));
+    always @(posedge clk_best) begin
+        best  <= head;
+        digit <= slot;
+    end
 endmodule

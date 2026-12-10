@@ -16,7 +16,7 @@ from golden import Golden, frame  # noqa: E402
 
 from digits import DIGITS  # noqa: E402
 
-BIT = 174  # clock cycles per UART bit: 20 MHz / 115200
+BIT = 128  # clock cycles per UART bit
 SEG = [0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F]
 GL = os.environ.get("GATES") == "yes"
 golden = Golden()
@@ -67,7 +67,7 @@ class Pad:
 
 
 async def start(dut, pmod=False):
-    cocotb.start_soon(Clock(dut.clk, 50, unit="ns").start())
+    cocotb.start_soon(Clock(dut.clk, 68, unit="ns").start())
     pad = Pad(dut, pmod)
     dut.ena.value = 1
     dut.uio_in.value = 0

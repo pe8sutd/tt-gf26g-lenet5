@@ -13,7 +13,7 @@ module tt_um_pe8sutd_lenet5 (
     output wire [7:0] uio_out,  // IOs: Output path
     output wire [7:0] uio_oe,   // IOs: Enable path (active high: 0=input, 1=output)
     input  wire       ena,      // always 1 when the design is powered, so you can ignore it
-    input  wire       clk,      // clock, 20 MHz
+    input  wire       clk,      // clock, 128 x baud rate (14.7456 MHz)
     input  wire       rst_n     // reset_n - low to reset
 );
     // ui[3] is the RX pin of the Tiny Tapeout demo board, uio[2] suits a UART PMOD

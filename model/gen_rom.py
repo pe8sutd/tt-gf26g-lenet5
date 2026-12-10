@@ -8,9 +8,9 @@ W = json.load(open(src)); G, N1, N2 = W["G"], W["N1"], W["N2"]; SW = W.get("scor
 assert G == 4 and N1 == 3 and 4 <= N2 <= 6
 
 def word(ws):
-    """bit i = weight i; only C3 uses weight 8"""
-    ws = [0 if w is None else w for w in ws] + [None] * (9 - len(ws))
-    f = lambda v: "".join("x" if w is None else "01"[w == v] for w in reversed(ws))
+    """bit i = weight i; C1 halves have 8 weights, the ninth must be 0"""
+    ws = list(ws) + [0] * (9 - len(ws))
+    f = lambda v: "".join("01"[w == v] for w in reversed(ws))
     return f(1), f(-1)
 def neg6(t): assert 0 <= t <= 32, t; return format(-t & 63, "06b")
 

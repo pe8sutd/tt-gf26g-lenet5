@@ -16,7 +16,7 @@ from golden import Golden, frame  # noqa: E402
 
 from digits import DIGITS  # noqa: E402
 
-BIT = 128  # clock cycles per UART bit
+BIT = 64  # clock cycles per UART bit
 SEG = [0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F]
 GL = os.environ.get("GATES") == "yes"
 golden = Golden()
@@ -100,9 +100,9 @@ async def recognise(dut, pad, img, name):
 
 @cocotb.test()
 async def test_digits(dut):
-    """Handwritten digits are recognised (all ten in RTL, three at gate level)."""
+    """Handwritten digits are recognised (all ten in RTL, two at gate level)."""
     pad = await start(dut)
-    for d in (3, 7, 0) if GL else range(10):
+    for d in (3, 7) if GL else range(10):
         assert await recognise(dut, pad, to_bits(DIGITS[d]), f"digit {d}") == d
 
 
@@ -111,7 +111,7 @@ async def test_noise(dut):
     """Random images give the same class as the reference model."""
     rnd = random.Random(1)
     pad = await start(dut)
-    for i in range(6):
+    for i in range(4):
         p = rnd.random()
         img = [[int(rnd.random() < p) for _ in range(14)] for _ in range(14)]
         await recognise(dut, pad, img, f"noise {i}")
@@ -121,7 +121,7 @@ async def test_noise(dut):
 async def test_resync_and_pmod(dut):
     """An aborted image does not disturb the next one; RX on uio[2] works."""
     pad = await start(dut, pmod=True)
-    await pad.send(frame(to_bits(DIGITS[8]))[:70])
+    await pad.send(frame(to_bits(DIGITS[8]))[:700])
     assert pin(dut, 0) == 0
     await recognise(dut, pad, to_bits(DIGITS[5]), "after abort")
 

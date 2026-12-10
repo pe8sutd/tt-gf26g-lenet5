@@ -34,9 +34,9 @@ class Golden:
         return o.index(max(o))
 
 def frame(img):
-    """Bytes the writing pad sends for one image: 4 x (header + 28 pixel bytes)."""
+    """Bytes the writing pad sends for one image: 40 x (header + 28 pixel bytes)."""
     body = []
     for r in img:
         for half in (r[:7], r[7:]):
             body.append(sum((1 if int(v) else 0) << (i + 1) for i, v in enumerate(half)))
-    return bytes(b for g in range(4) for b in [1 | g << 1] + body)
+    return bytes(b for c in range(10) for g in range(4) for b in [c << 3 | g << 1 | 1] + body)

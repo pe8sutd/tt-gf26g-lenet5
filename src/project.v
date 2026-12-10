@@ -13,7 +13,7 @@ module tt_um_pe8sutd_lenet5 (
     output wire [7:0] uio_out,  // IOs: Output path
     output wire [7:0] uio_oe,   // IOs: Enable path (active high: 0=input, 1=output)
     input  wire       ena,      // always 1 when the design is powered, so you can ignore it
-    input  wire       clk,      // clock, 128 x baud rate (14.7456 MHz)
+    input  wire       clk,      // clock, 64 x baud rate (14.7456 MHz for 230400)
     input  wire       rst_n     // reset_n - low to reset
 );
     // ui[3] is the RX pin of the Tiny Tapeout demo board, uio[2] suits a UART PMOD
@@ -33,10 +33,12 @@ module tt_um_pe8sutd_lenet5 (
     );
 
     // ------------------------------------------------------------ protocol
-    // First bit on the line (LSB) = 1: header byte, bits 2:1 = pass number.
+    // First bit on the line (LSB) = 1: header byte {0, class[3:0], group[1:0], 1}.
     // First bit = 0: the other seven bits are pixels, left to right.
+    // An image is 40 passes of header + 28 pixel bytes: class 0..9, group 0..3.
     reg       is_hdr;
     reg [1:0] group;
+    reg [3:0] cls;
     reg       new_pass;
     reg       valid, beat, tx_wait;
 
@@ -44,18 +46,19 @@ module tt_um_pe8sutd_lenet5 (
         if (!rst_n) begin
             is_hdr   <= 1'b0;
             group    <= 2'd0;
+            cls      <= 4'd0;
             new_pass <= 1'b0;
             valid    <= 1'b0;
             beat     <= 1'b0;
             tx_wait  <= 1'b0;
         end else begin
-            if (rx_stb && rx_idx == 3'd0)           is_hdr   <= rx_bit;
-            if (rx_stb && is_hdr && rx_idx == 3'd1) group[0] <= rx_bit;
-            if (rx_stb && is_hdr && rx_idx == 3'd2) group[1] <= rx_bit;
-            new_pass <= rx_stb && is_hdr && (rx_idx == 3'd2);
+            if (rx_stb && rx_idx == 3'd0) is_hdr <= rx_bit;
+            if (rx_stb && is_hdr && rx_idx != 3'd0 && rx_idx != 3'd7)
+                {cls, group} <= {rx_bit, cls, group[1]};
+            new_pass <= rx_stb && is_hdr && (rx_idx == 3'd7);
 
-            if (new_pass && group == 2'd0) valid <= 1'b0;
-            else if (done)                 valid <= 1'b1;
+            if (new_pass)  valid <= 1'b0;
+            else if (done) valid <= 1'b1;
             if (done) beat <= ~beat;
 
             // answer after the stop bit of the last byte
@@ -67,7 +70,7 @@ module tt_um_pe8sutd_lenet5 (
 
     lenet u_lenet (
         .clk(clk), .rst_n(rst_n),
-        .new_pass(new_pass), .clear(group == 2'd0), .group(group),
+        .new_pass(new_pass), .group(group), .cls(cls),
         .pix_stb(rx_stb && !is_hdr && rx_idx != 3'd0), .pix(rx_bit),
         .digit(digit), .done(done)
     );

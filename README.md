@@ -1,42 +1,30 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
+![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg)
 
-# Tiny Tapeout Verilog Project Template
+# Handwritten digit CNN with UART writing pad
 
-- [Read the documentation for project](docs/info.md)
+A LeNet-5-style network in one Tiny Tapeout tile (GF180MCU, shuttle TTGF26g). Write a digit on the pad page, the chip recognises it and shows it on the 7-segment display.
 
-## What is Tiny Tapeout?
+- [How it works, protocol and how to test](docs/info.md)
+- [Writing pad](pad/index.html): open it in Chrome or Edge. It also runs without a chip.
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+| Folder | Contents |
+|---|---|
+| `src/` | `project.v` pins and protocol, `lenet.v` network, `uart_rx_tx.v`, `seg7.v`, `clk_gate.v`, `weights.v` (generated) |
+| `test/` | cocotb test bench, compares the chip with the integer reference model |
+| `model/` | `train.py` training, `weights.json` result, `golden.py` reference model, `gen_rom.py` and `gen_pad.py` generators |
+| `pad/` | writing pad page and a command line sender |
 
-To learn more and get started, visit https://tinytapeout.com.
+## Rebuild the weights
 
-## Set up your Verilog project
+```
+python3 model/train.py --data mnist --epochs 60 --aug 0.4 --seed 11 --out model/weights.json   # needs PyTorch and the MNIST files
+python3 model/gen_rom.py && python3 model/gen_pad.py && python3 model/make_test_digits.py mnist
+cd test && make
+```
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+| Data (integer model) | Accuracy |
+|---|---|
+| MNIST test set, 10,000 images | 92.7 % |
+| Validation images, randomly rotated, scaled and shifted | 91.9 % |
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
-
-## Enable GitHub actions to build the results page
-
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
-
-## Resources
-
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
-
-## What next?
-
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+The test digits in `test/digits.py` come from the [MNIST](http://yann.lecun.com/exdb/mnist/) test set.

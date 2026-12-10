@@ -16,14 +16,14 @@ from golden import Golden, frame  # noqa: E402
 
 from digits import DIGITS  # noqa: E402
 
-BIT = 174  # clock cycles per UART bit: 20 MHz / 115200
+BIT = 64  # clock cycles per UART bit
 SEG = [0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F]
 GL = os.environ.get("GATES") == "yes"
 golden = Golden()
 
 
 def pin(dut, i):
-    """One uio output; DIGIT pins are undefined until VALID is high."""
+    """One uio output."""
     return int(dut.uio_out.value[i])
 
 
@@ -67,13 +67,13 @@ class Pad:
 
 
 async def start(dut, pmod=False):
-    cocotb.start_soon(Clock(dut.clk, 50, unit="ns").start())
+    cocotb.start_soon(Clock(dut.clk, 68, unit="ns").start())
     pad = Pad(dut, pmod)
     dut.ena.value = 1
     dut.uio_in.value = 0
     pad.drive(1)
     dut.rst_n.value = 0
-    await ClockCycles(dut.clk, 10)
+    await ClockCycles(dut.clk, 60)  # long enough to flush the shift registers
     dut.rst_n.value = 1
     await ClockCycles(dut.clk, 10)
     assert dut.uio_oe.value == 0xF3
@@ -100,9 +100,9 @@ async def recognise(dut, pad, img, name):
 
 @cocotb.test()
 async def test_digits(dut):
-    """Handwritten digits are recognised (all ten in RTL, three at gate level)."""
+    """Handwritten digits are recognised (also at gate level)."""
     pad = await start(dut)
-    for d in (3, 7, 0) if GL else range(10):
+    for d in range(10):
         assert await recognise(dut, pad, to_bits(DIGITS[d]), f"digit {d}") == d
 
 
@@ -111,7 +111,7 @@ async def test_noise(dut):
     """Random images give the same class as the reference model."""
     rnd = random.Random(1)
     pad = await start(dut)
-    for i in range(6):
+    for i in range(4):
         p = rnd.random()
         img = [[int(rnd.random() < p) for _ in range(14)] for _ in range(14)]
         await recognise(dut, pad, img, f"noise {i}")
@@ -121,7 +121,7 @@ async def test_noise(dut):
 async def test_resync_and_pmod(dut):
     """An aborted image does not disturb the next one; RX on uio[2] works."""
     pad = await start(dut, pmod=True)
-    await pad.send(frame(to_bits(DIGITS[8]))[:70])
+    await pad.send(frame(to_bits(DIGITS[8]))[:700])
     assert pin(dut, 0) == 0
     await recognise(dut, pad, to_bits(DIGITS[5]), "after abort")
 

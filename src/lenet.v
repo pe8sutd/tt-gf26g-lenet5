@@ -128,12 +128,14 @@ module lenet (
     // acc may move on freely: it is read in the step after its last update
     always @(posedge clk) acc <= acc_nxt;
 
-    // The two long shift registers use gated clocks instead of 91 enable muxes
+    // The two long shift registers use gated clocks instead of 91 enable muxes.
+    // Reset keeps the clocks running, which flushes all data registers to a known
+    // state within 46 cycles (pix is 1 in reset).  Operation does not depend on it.
     wire clk_line, clk_chain;
-    clk_gate u_cg_line  (.clk(clk), .en(pix_stb),       .gclk(clk_line));
-    clk_gate u_cg_chain (.clk(clk), .en(is_c1 && k[0]), .gclk(clk_chain));
+    clk_gate u_cg_line  (.clk(clk), .en(pix_stb || !rst_n),       .gclk(clk_line));
+    clk_gate u_cg_chain (.clk(clk), .en((is_c1 && k[0]) || !rst_n), .gclk(clk_chain));
     always @(posedge clk_line)  line  <= {line[44:0], pix};
-    always @(posedge clk_chain) chain <= {chain[43:0], ~acc_nxt[5]};
+    always @(posedge clk_chain) chain <= {chain[43:0], ~acc_nxt[5] && rst_n};
 
     // ------------------------------------------------------------ S4 + OUT
     wire [1:0] act  = acc[5] ? 2'd0 : (acc[4:2] != 3'd0) ? 2'd3 : acc[1:0];
@@ -147,7 +149,7 @@ module lenet (
     wire          neg = c3_add && o_neg;
     wire [1:0]    mag = act & {2{c3_add && (o_pos || o_neg)}};
     always @(posedge clk)
-        if (new_pass && group == 2'd0) score <= o_bias;
+        if (!rst_n || (new_pass && group == 2'd0)) score <= o_bias;
         else score <= score + ({{(SW-2){1'b0}}, mag} ^ {SW{neg}}) + {{(SW-1){1'b0}}, neg};
 
     // ------------------------------------------------------------- argmax
@@ -155,7 +157,7 @@ module lenet (
     reg  [SW-1:0] best;
     wire [SW-1:0] diff = best - score;
     wire          clk_best;
-    clk_gate u_cg_best (.clk(clk), .en(is_arg && (cls == 4'd0 || diff[SW-1])), .gclk(clk_best));
+    clk_gate u_cg_best (.clk(clk), .en((is_arg && (cls == 4'd0 || diff[SW-1])) || !rst_n), .gclk(clk_best));
     always @(posedge clk_best) begin
         best  <= score;
         digit <= cls;

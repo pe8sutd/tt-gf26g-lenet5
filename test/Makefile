@@ -24,14 +24,7 @@ COMPILE_ARGS    += -DUSE_POWER_PINS
 COMPILE_ARGS    += -DSIM
 COMPILE_ARGS    += -DUNIT_DELAY=\#1
 VERILOG_SOURCES += $(PDK_ROOT)/gf180mcuD/libs.ref/gf180mcu_fd_sc_mcu7t5v0/verilog/primitives.v
-
-# The functional cell models have no delay at all, so the output of a flip-flop can
-# overtake the gated clocks on their way through the clock tree.  Give flip-flops a
-# 0.1 ns clock-to-Q delay; real hold timing is signed off by static timing analysis.
-CELLS = $(PDK_ROOT)/gf180mcuD/libs.ref/gf180mcu_fd_sc_mcu7t5v0/verilog/gf180mcu_fd_sc_mcu7t5v0.v
-GL_CELLS := $(shell mkdir -p $(SIM_BUILD) && sed 's/not MGM_BG_1( Q, IQ1 );/not \#0.1 MGM_BG_1( Q, IQ1 );/' $(CELLS) > $(SIM_BUILD)/cells.v && grep -c 'not .0.1' $(SIM_BUILD)/cells.v)
-$(info flip-flop models with clock-to-Q delay: $(GL_CELLS))
-VERILOG_SOURCES += $(PWD)/$(SIM_BUILD)/cells.v
+VERILOG_SOURCES += $(PDK_ROOT)/gf180mcuD/libs.ref/gf180mcu_fd_sc_mcu7t5v0/verilog/gf180mcu_fd_sc_mcu7t5v0.v
 
 # this gets copied in by the GDS action workflow
 VERILOG_SOURCES += $(PWD)/gate_level_netlist.v

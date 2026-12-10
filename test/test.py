@@ -23,7 +23,7 @@ golden = Golden()
 
 
 def pin(dut, i):
-    """One uio output; DIGIT pins are undefined until VALID is high."""
+    """One uio output."""
     return int(dut.uio_out.value[i])
 
 
@@ -73,7 +73,7 @@ async def start(dut, pmod=False):
     dut.uio_in.value = 0
     pad.drive(1)
     dut.rst_n.value = 0
-    await ClockCycles(dut.clk, 10)
+    await ClockCycles(dut.clk, 60)  # long enough to flush the shift registers
     dut.rst_n.value = 1
     await ClockCycles(dut.clk, 10)
     assert dut.uio_oe.value == 0xF3

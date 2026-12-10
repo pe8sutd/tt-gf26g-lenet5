@@ -28,6 +28,9 @@ jobs:
               d=json.load(open(f)); d=d.get('metrics',d)
               print('::notice title=m::'+'; '.join(f'{k}={v}' for k,v in d.items() if any(q in k for q in ('design__instance__area','utilization','count__stdcell','core__area','setup__ws','hold__ws','violation_count')) and 'corner:m' not in k)[:3500])
           P
+          for f in runs/wokwi/*yosys-synthesis/reports/stat.rpt; do awk '/gf180mcu/{n=$0; gsub(/gf180mcu_fd_sc_mcu7t5v0__/,"",n); gsub(/ +/," ",n); printf "%s |",n}' $f | head -c 3800 | sed 's/^/::notice title=cells::/'; echo; done
+          grep -hE "Inserted|buffers|resized|Found" runs/wokwi/*repairdesign*/*.log | sort | uniq -c | head -20 | tr '\n' '|' | sed 's/^/::notice title=rep::/'; echo
+          python3 -c "import json;d=json.load(open('runs/wokwi/resolved.json'));print('::notice title=cfg::'+'; '.join(f'{k}={d.get(k)}' for k in ('MAX_FANOUT_CONSTRAINT','SYNTH_STRATEGY','DESIGN_REPAIR_MAX_SLEW_PCT','DESIGN_REPAIR_MAX_CAP_PCT','MAX_TRANSITION_CONSTRAINT','SYNTH_ABC_BUFFERING','SYNTH_SIZING','CELL_PAD','GPL_CELL_PADDING','DPL_CELL_PADDING','DESIGN_REPAIR_BUFFER_INPUT_PORTS','DESIGN_REPAIR_MAX_WIRE_LENGTH','PL_TARGET_DENSITY_PCT','SYNTH_ABC_USE_MFS3','SYNTH_ABC_AREA_USE_NF','SYNTH_ABC_DFF','SYNTH_SHARE_RESOURCES')))"
           ls runs/wokwi | tail -3
           grep -hE "ERROR" runs/wokwi/error.log | head -5 | sed 's/^/::notice title=err::/' || true
 

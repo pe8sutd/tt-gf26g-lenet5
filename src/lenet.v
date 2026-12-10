@@ -135,9 +135,14 @@ module lenet (
 
     always @(posedge clk) begin
         if (state == C1 || (is_c3 && k < 4'd3)) acc <= acc_nxt;
-        if (pix_stb) line <= {line[44:0], pix};
-        if (state == C1 && k[0]) chain <= {chain[43:0], ~acc_nxt[5]};
     end
+
+    // The two long shift registers use gated clocks instead of 91 enable muxes
+    wire clk_line, clk_chain;
+    clk_gate u_cg_line  (.clk(clk), .en(pix_stb),             .gclk(clk_line));
+    clk_gate u_cg_chain (.clk(clk), .en(state == C1 && k[0]), .gclk(clk_chain));
+    always @(posedge clk_line)  line  <= {line[44:0], pix};
+    always @(posedge clk_chain) chain <= {chain[43:0], ~acc_nxt[5]};
 
     // ---------------------------------------------- S4 + OUT: rotating scores
     wire [1:0] act = acc[5] ? 2'd0 : (acc[4:2] != 3'd0) ? 2'd3 : acc[1:0];

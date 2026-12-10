@@ -17,6 +17,19 @@ jobs:
         uses: TinyTapeout/tt-gds-action@ttgf26g
         with:
           pdk: gf180mcuD
+      - name: stats
+        if: always()
+        run: |
+          U=$(grep -h "GPL-0019\|GPL-0016\|GPL-0017\|GPL-0018" runs/wokwi/*globalplacement/*.log | tr '\n' ' ')
+          echo "::notice title=util::$U"
+          python3 - <<'P'
+          import json,glob
+          for f in sorted(glob.glob('runs/wokwi/*yosys-synthesis/state_out.json')+glob.glob('runs/wokwi/final/metrics.json'))[:3]:
+              d=json.load(open(f)); d=d.get('metrics',d)
+              print('::notice title=m::'+'; '.join(f'{k}={v}' for k,v in d.items() if any(q in k for q in ('design__instance__area','utilization','count__stdcell','core__area','setup__ws','hold__ws','violation_count')) and 'corner:m' not in k)[:3500])
+          P
+          ls runs/wokwi | tail -3
+          grep -hE "ERROR" runs/wokwi/error.log | head -5 | sed 's/^/::notice title=err::/' || true
 
   precheck:
     needs: gds

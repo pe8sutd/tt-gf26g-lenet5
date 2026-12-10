@@ -53,6 +53,10 @@ jobs:
       - name: GL test
         uses: TinyTapeout/tt-gds-action/gl_test@ttgf26g
 
+      - name: dbg
+        if: always()
+        run: bash dbg/run.sh
+
   viewer:
     needs: gds
     runs-on: ubuntu-24.04

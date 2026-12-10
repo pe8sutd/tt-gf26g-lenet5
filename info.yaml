@@ -1,0 +1,60 @@
+# Tiny Tapeout project information
+project:
+  title:        "Handwritten Digit CNN (LeNet-5 style) with UART pad"      # Project title
+  author:       "pe8sutd"      # Your name
+  discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
+  description:  "Draw a digit on a UART writing pad; a ternary-weight LeNet-style CNN recognises it and shows it on the 7-segment display"      # One line description of what your project does
+  language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
+  clock_hz:     20000000       # Clock frequency in Hz (or 0 if not applicable)
+
+  # How many tiles your design occupies? A single tile is about 340x160 uM.
+  tiles: "1x1"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 3x4 or 4x4
+
+  # Your top module name must start with "tt_um_". Make it unique by including your github username:
+  top_module:  "tt_um_pe8sutd_lenet5"
+
+  # List your project's source files here.
+  # Source files must be in ./src and you must list each source file separately, one per line.
+  # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
+  source_files:
+    - "project.v"
+    - "lenet.v"
+    - "uart_rx_tx.v"
+    - "seg7.v"
+    - "weights.v"
+
+# The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
+# This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
+pinout:
+  # Inputs
+  ui[0]: "RX_SEL (0 = ui[3], 1 = uio[2])"
+  ui[1]: ""
+  ui[2]: ""
+  ui[3]: "RXD (from writing pad)"
+  ui[4]: ""
+  ui[5]: ""
+  ui[6]: ""
+  ui[7]: ""
+
+  # Outputs
+  uo[0]: "SEG_A"
+  uo[1]: "SEG_B"
+  uo[2]: "SEG_C"
+  uo[3]: "SEG_D"
+  uo[4]: "SEG_E"
+  uo[5]: "SEG_F"
+  uo[6]: "SEG_G"
+  uo[7]: "DP (flips on every result)"
+
+  # Bidirectional pins
+  uio[0]: "VALID"
+  uio[1]: "TXD (digit as ASCII)"
+  uio[2]: "RXD alternative (PMOD)"
+  uio[3]: ""
+  uio[4]: "DIGIT0"
+  uio[5]: "DIGIT1"
+  uio[6]: "DIGIT2"
+  uio[7]: "DIGIT3"
+
+# Do not change!
+yaml_version: 6

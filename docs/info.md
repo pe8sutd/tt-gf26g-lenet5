@@ -30,17 +30,24 @@ Every header restarts the pass, so an interrupted transfer does no harm. After t
 
 ### Pins
 
+The UART pins follow the Tiny Tapeout pinout recommendations.
+
 | Pin | Use |
 |---|---|
-| `ui[3]` | RXD. On the demo board this is the RP2040's UART TX, which the USB bridge uses. |
-| `uo[4]` | Segment E, and TXD while the answer is sent. On the demo board this is the RP2040's UART RX. |
-| `uo[6:0]`, `uo[7]` | 7-segment display, decimal point |
+| `uio[0]` | CTS, input, active low. Only used when `ui[5]` is 1. |
+| `uio[1]` | TXD, always |
+| `uio[2]` | RXD, when `ui[0]` is 1 |
+| `uio[3]` | RTS, output, active low: low whenever the chip is out of reset |
+| `ui[3]` / `uo[4]` | UART to USB through the demo board's RP2040, pair 1: RX / TX |
+| `ui[1]` / `uo[0]` | UART to USB, pair 2: RX / TX, when `ui[4]` is 1 |
+| `ui[0]` | 1 = RXD from the UART Pmod (`uio[2]`) |
 | `ui[2]` | 0 = 9600 baud, 1 = 115200 baud (10 MHz clock) |
-| `ui[0]` | 1 = take RXD from `uio[2]` instead of `ui[3]` (USB-UART adapter) |
-| `uio[1]` | TXD, always, for an adapter |
-| `uio[0]`, `uio[7:4]` | VALID and the digit in binary |
+| `ui[4]` | USB pair: 0 = `ui[3]`/`uo[4]`, 1 = `ui[1]`/`uo[0]` |
+| `ui[5]` | 1 = hardware flow control: the answer waits until CTS is low |
+| `uo[6:0]`, `uo[7]` | 7-segment display, decimal point |
+| `uio[7:4]` | the digit in binary, 15 until a digit is recognised |
 
-The demo board's RP2040 only reads `uo[4]` (or `uo[0]`) as its UART input, and both pins also drive the display. So `uo[4]` shows segment E, except for the 1.2 ms in which the answer is sent; the flicker is too short to see. Between answers the RP2040 sees segment E on its RX line. The bridge script ignores everything there that is not a digit character. `ui[3]` is an input and does not touch the display.
+The answer is always sent on `uio[1]`, `uo[4]` and `uo[0]` at once. The RP2040 can only read `uo[4]` or `uo[0]` as UART input, and both pins also drive the display (segments E and A). So they show their segments, except for the 1.2 ms in which the answer is sent; the flicker is too short to see. Between answers the RP2040 sees the segments on its RX line, and the bridge script ignores everything there that is not a digit character. `ui[3]` and `ui[1]` are inputs and do not touch the display. The UART Pmod row (`uio[3:0]`) has no such sharing.
 
 The display is blank while a picture comes in. The decimal point changes with every result, so you can see that the same digit was recognised again.
 
@@ -48,7 +55,7 @@ The display is blank while a picture comes in. The decimal point changes with ev
 
 ### With the demo board only (USB)
 
-1. Plug the demo board into the computer by USB. Turn DIP switches 1 to 4 off, so they do not fight the RP2040 on `ui[3]`, `ui[2]` and `ui[0]`.
+1. Plug the demo board into the computer by USB. Turn all DIP switches off, so they do not fight the RP2040 on the `ui` pins.
 2. Open `pad/index.html` from the project repository in Chrome or Edge. Leave **Link** on "Demo board USB", press **Connect chip** and choose the board's serial port.
 3. The page stops the board's MicroPython prompt and pastes `pad/tt_bridge.py` into it. The bridge selects this project, sets a 10 MHz clock, resets it, and connects the chip's UART (9600 baud) to the USB port.
 4. Write a digit. After about 1.2 s the chip's answer appears on the page and on the board's display, next to the scores of the page's own copy of the network.
@@ -57,7 +64,7 @@ Without a browser: `python3 pad/send_digit.py board /dev/ttyACM0 7` sends a stor
 
 ### With a USB-UART adapter
 
-Connect a 3.3 V adapter: adapter TX to `uio[2]`, adapter RX to `uio[1]`, GND to GND. Set `ui[0]` to 1, and `ui[2]` to 0 for 9600 or 1 for 115200 baud. Set the project clock to 10 MHz. On the pad page choose **Link** "USB-UART adapter" and the same baud rate, or run `python3 pad/send_digit.py adapter /dev/ttyUSB0 7`.
+Plug a UART Pmod (such as a USB-UART Pmod) into the upper row of the bidirectional Pmod, or wire a 3.3 V adapter: adapter TX to `uio[2]`, adapter RX to `uio[1]`, GND to GND, and optionally adapter RTS to `uio[0]` (CTS) and adapter CTS to `uio[3]` (RTS). Set `ui[0]` to 1, `ui[2]` to 0 for 9600 or 1 for 115200 baud, and `ui[5]` to 1 if CTS is connected. Set the project clock to 10 MHz. On the pad page choose **Link** "USB-UART adapter" and the same baud rate, or run `python3 pad/send_digit.py adapter /dev/ttyUSB0 7`.
 
 ## External hardware
 

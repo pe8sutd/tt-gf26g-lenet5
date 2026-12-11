@@ -28,17 +28,17 @@ project:
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: "RX_SEL (0 = ui[3], 1 = uio[2])"
-  ui[1]: ""
+  ui[0]: "RX_PMOD (1 = RXD from uio[2])"
+  ui[1]: "RXD, USB pair 2 (ui[4] = 1)"
   ui[2]: "BAUD_SEL (0 = 9600, 1 = 115200 at 10 MHz)"
-  ui[3]: "RXD (from writing pad)"
-  ui[4]: ""
-  ui[5]: ""
+  ui[3]: "RXD, USB pair 1 (demo board RP2040)"
+  ui[4]: "USB_PAIR (0 = ui[3]/uo[4], 1 = ui[1]/uo[0])"
+  ui[5]: "FLOW_EN (1 = wait for CTS)"
   ui[6]: ""
   ui[7]: ""
 
   # Outputs
-  uo[0]: "SEG_A"
+  uo[0]: "SEG_A, and TXD while the answer is sent"
   uo[1]: "SEG_B"
   uo[2]: "SEG_C"
   uo[3]: "SEG_D"
@@ -48,11 +48,11 @@ pinout:
   uo[7]: "DP (flips on every result)"
 
   # Bidirectional pins
-  uio[0]: "VALID"
-  uio[1]: "TXD (digit as ASCII)"
-  uio[2]: "RXD alternative (PMOD)"
-  uio[3]: ""
-  uio[4]: "DIGIT0"
+  uio[0]: "CTS (input, active low)"
+  uio[1]: "TXD"
+  uio[2]: "RXD"
+  uio[3]: "RTS (output, active low)"
+  uio[4]: "DIGIT0 (15 = none)"
   uio[5]: "DIGIT1"
   uio[6]: "DIGIT2"
   uio[7]: "DIGIT3"

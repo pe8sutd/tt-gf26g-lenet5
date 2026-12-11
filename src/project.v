@@ -16,9 +16,15 @@ module tt_um_pe8sutd_lenet5 (
     input  wire       clk,      // clock, 10 MHz
     input  wire       rst_n     // reset_n - low to reset
 );
-    // ui[3] / uo[4] are the UART pins of the demo board's RP2040 (USB to the PC).
-    // uio[2] / uio[1] suit an external USB-UART adapter or PMOD.
-    wire rxd = ui_in[0] ? uio_in[2] : ui_in[3];
+    // UART pins, as in the Tiny Tapeout pinout recommendations:
+    //   UART Pmod (upper row): uio[0] CTS in, uio[1] TXD out, uio[2] RXD in, uio[3] RTS out
+    //   UART to USB through the demo board's RP2040: ui[3] RX / uo[4] TX,
+    //                                            or  ui[1] RX / uo[0] TX
+    // ui[0] = 1 takes RXD from the Pmod, else ui[4] picks the USB pair.
+    // The answer goes out on uio[1], uo[4] and uo[0] together.
+    wire rxd     = ui_in[0] ? uio_in[2] : ui_in[4] ? ui_in[1] : ui_in[3];
+    wire flow_en = ui_in[5];             // 1: send only while CTS (uio[0]) is low
+    wire cts_n   = uio_in[0];
 
     wire       rx_bit, rx_stb, rx_busy, txd, tx_busy;
     wire [2:0] rx_idx;
@@ -62,12 +68,12 @@ module tt_um_pe8sutd_lenet5 (
             else if (done) valid <= 1'b1;
             if (done) beat <= ~beat;
 
-            // answer after the stop bit of the last byte
-            if (done)          tx_wait <= 1'b1;
-            else if (!rx_busy) tx_wait <= 1'b0;
+            // answer after the stop bit of the last byte, and when CTS allows it
+            if (done)                     tx_wait <= 1'b1;
+            else if (tx_go || new_pass)   tx_wait <= 1'b0;
         end
     end
-    assign tx_go = tx_wait && !rx_busy;
+    assign tx_go = tx_wait && !rx_busy && !(flow_en && cts_n);
 
     lenet u_lenet (
         .clk(clk), .rst_n(rst_n),
@@ -77,15 +83,18 @@ module tt_um_pe8sutd_lenet5 (
     );
 
     // -------------------------------------------------------------- outputs
-    // uo[4] is segment E and also the demo board's UART RX pin.  It carries TXD
-    // while the answer is sent (about 1.2 ms at 9600 baud, too short to see).
+    // uo[4] (segment E) and uo[0] (segment A) are also the RP2040's UART RX pins.
+    // They carry TXD while the answer is sent (about 1.2 ms at 9600 baud, too
+    // short to see) and drive the display otherwise.
     wire [6:0] seg;
     seg7 u_seg7 (.digit(digit), .on(valid), .seg(seg));
-    assign uo_out[6:0] = {seg[6:5], tx_busy ? txd : seg[4], seg[3:0]};
+    assign uo_out[6:0] = {seg[6:5], tx_busy ? txd : seg[4], seg[3:1], tx_busy ? txd : seg[0]};
     assign uo_out[7] = beat;                  // decimal point flips per result
 
-    assign uio_out = {digit, 1'b0, 1'b0, txd, valid};
-    assign uio_oe  = 8'b1111_0011;
+    // RTS (active low): ready to receive whenever the design is out of reset.
+    // DIGIT reads 15 until a digit is recognised.
+    assign uio_out = {valid ? digit : 4'hF, ~rst_n, 1'b0, txd, 1'b0};
+    assign uio_oe  = 8'b1111_1010;
 
-    wire _unused = &{ena, ui_in[7:4], ui_in[1], uio_in[7:3], uio_in[1:0], 1'b0};
+    wire _unused = &{ena, ui_in[7:6], uio_in[7:3], uio_in[1], 1'b0};
 endmodule

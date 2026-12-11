@@ -2,7 +2,7 @@
 
 # Handwritten digit CNN with UART writing pad
 
-A LeNet-5-style network in one Tiny Tapeout tile (GF180MCU, shuttle TTGF26g). Write a digit on the pad page, the chip recognises it and shows it on the 7-segment display.
+A LeNet-5-style network in one Tiny Tapeout tile (GF180MCU, shuttle TTGF26g). Write a digit on the pad page, it travels over the demo board's USB link (9600 baud UART), and the chip shows the digit on the 7-segment display and sends it back to the page.
 
 - [How it works, protocol and how to test](docs/info.md)
 - [Writing pad](pad/index.html): open it in Chrome or Edge. It also runs without a chip.
@@ -12,7 +12,7 @@ A LeNet-5-style network in one Tiny Tapeout tile (GF180MCU, shuttle TTGF26g). Wr
 | `src/` | `project.v` pins and protocol, `lenet.v` network, `uart_rx_tx.v`, `seg7.v`, `clk_gate.v`, `weights.v` (generated) |
 | `test/` | cocotb test bench, compares the chip with the integer reference model |
 | `model/` | `train.py` training, `weights.json` result, `golden.py` reference model, `gen_rom.py` and `gen_pad.py` generators |
-| `pad/` | writing pad page and a command line sender |
+| `pad/` | writing pad page, `tt_bridge.py` for the demo board's RP2040, command line sender |
 
 ## Rebuild the weights
 

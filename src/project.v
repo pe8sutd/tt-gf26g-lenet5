@@ -13,13 +13,14 @@ module tt_um_pe8sutd_lenet5 (
     output wire [7:0] uio_out,  // IOs: Output path
     output wire [7:0] uio_oe,   // IOs: Enable path (active high: 0=input, 1=output)
     input  wire       ena,      // always 1 when the design is powered, so you can ignore it
-    input  wire       clk,      // clock, 64 x baud rate (14.7456 MHz for 230400)
+    input  wire       clk,      // clock, 10 MHz
     input  wire       rst_n     // reset_n - low to reset
 );
-    // ui[3] is the RX pin of the Tiny Tapeout demo board, uio[2] suits a UART PMOD
+    // ui[3] / uo[4] are the UART pins of the demo board's RP2040 (USB to the PC).
+    // uio[2] / uio[1] suit an external USB-UART adapter or PMOD.
     wire rxd = ui_in[0] ? uio_in[2] : ui_in[3];
 
-    wire       rx_bit, rx_stb, rx_busy, txd;
+    wire       rx_bit, rx_stb, rx_busy, txd, tx_busy;
     wire [2:0] rx_idx;
     wire [3:0] digit;
     wire       done;
@@ -27,7 +28,7 @@ module tt_um_pe8sutd_lenet5 (
     wire       tx_go;
 
     uart_rx_tx u_uart (
-        .clk(clk), .rst_n(rst_n), .rxd(rxd), .txd(txd),
+        .clk(clk), .rst_n(rst_n), .fast(ui_in[2]), .rxd(rxd), .txd(txd), .tx_busy(tx_busy),
         .rx_bit(rx_bit), .rx_stb(rx_stb), .rx_idx(rx_idx), .rx_busy(rx_busy),
         .tx_start(tx_go), .tx_digit(digit)
     );
@@ -76,11 +77,15 @@ module tt_um_pe8sutd_lenet5 (
     );
 
     // -------------------------------------------------------------- outputs
-    seg7 u_seg7 (.digit(digit), .on(valid), .seg(uo_out[6:0]));
+    // uo[4] is segment E and also the demo board's UART RX pin.  It carries TXD
+    // while the answer is sent (about 1.2 ms at 9600 baud, too short to see).
+    wire [6:0] seg;
+    seg7 u_seg7 (.digit(digit), .on(valid), .seg(seg));
+    assign uo_out[6:0] = {seg[6:5], tx_busy ? txd : seg[4], seg[3:0]};
     assign uo_out[7] = beat;                  // decimal point flips per result
 
     assign uio_out = {digit, 1'b0, 1'b0, txd, valid};
     assign uio_oe  = 8'b1111_0011;
 
-    wire _unused = &{ena, ui_in[7:4], ui_in[2:1], uio_in[7:3], uio_in[1:0], 1'b0};
+    wire _unused = &{ena, ui_in[7:4], ui_in[1], uio_in[7:3], uio_in[1:0], 1'b0};
 endmodule

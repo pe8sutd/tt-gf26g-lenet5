@@ -17,17 +17,18 @@ button.main{background:var(--acc);border-color:var(--acc);color:var(--bg)}button
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.two{display:flex;gap:20px;flex-wrap:wrap}.disp{background:var(--panel);border-radius:8px;padding:14px 20px;width:120px}
 .disp polygon{fill:var(--off)}.disp .on{fill:var(--seg)}#grid{width:150px;height:150px;border:1px solid var(--line);image-rendering:pixelated;background:var(--card)}
 .bar{display:grid;grid-template-columns:1.4em 1fr 3.5em;gap:8px;align-items:center;font-variant-numeric:tabular-nums;font-size:14px}.bar i{display:block;height:10px;background:var(--line);border-radius:2px}.bar.top i{background:var(--acc)}.bar span:last-child{text-align:right;color:var(--mute)}
-#status{min-height:1.5em;margin-top:10px;color:var(--ink)}label{font-size:14px;color:var(--mute)}input{font:inherit;width:7.5em;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+#status{min-height:1.5em;margin-top:10px;color:var(--ink)}label{font-size:14px;color:var(--mute)}select,input{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
 </style>
 </head>
 <body><main>
 <h1>LeNet writing pad</h1>
-<p>Write one digit from 0 to 9. Without a chip, the page runs the same integer network itself. Connect a 3.3 V USB-UART adapter to send the drawing to the chip.</p>
+<p>Write one digit from 0 to 9. Without a chip, the page runs the same integer network itself. To use the chip, plug the Tiny Tapeout demo board into USB and press <b>Connect chip</b> (Chrome or Edge). The answer comes back to this page and appears on the board's display.</p>
 <div class="row">
 <div class="left">
 <canvas id="draw" width="392" height="392" aria-label="Writing area"></canvas>
 <div class="btns"><button id="clear">Clear</button><button id="conn" class="main">Connect chip</button><button id="send" disabled>Send again</button></div>
-<div class="btns"><label>Baud (chip clock / 64) <input id="baud" type="number" value="230400" min="1200"></label></div>
+<div class="btns"><label>Link <select id="link"><option value="board">Demo board USB</option><option value="adapter">USB-UART adapter</option></select></label>
+<label id="baudl" hidden>Baud <select id="baud"><option>9600</option><option>115200</option></select></label></div>
 <div id="status" role="status"></div>
 </div>
 <div class="right">
@@ -43,6 +44,9 @@ button.main{background:var(--acc);border-color:var(--acc);color:var(--bg)}button
 // WEIGHTS-BEGIN
 const W = {"G":4,"N1":3,"N2":6,"pix_t":0.35,"val":0.9390000104904175,"val_distorted":0.9190000295639038,"test":0.9266999959945679,"w1":[[[[0,1,1,-1],[0,1,1,0],[0,1,1,-1],[1,1,0,0]]],[[[0,1,1,1],[1,1,1,0],[1,1,-1,-1],[0,-1,-1,-1]]],[[[-1,-1,-1,-1],[1,-1,-1,-1],[1,1,0,-1],[1,1,0,-1]]],[[[-1,-1,-1,-1],[-1,-1,0,1],[-1,-1,1,0],[-1,-1,1,-1]]],[[[-1,0,0,-1],[1,1,1,0],[1,1,1,0],[-1,0,0,-1]]],[[[0,-1,0,0],[1,0,1,1],[0,1,1,1],[-1,1,1,0]]],[[[0,1,1,1],[0,1,1,1],[0,-1,-1,-1],[-1,-1,-1,-1]]],[[[0,1,1,1],[0,1,1,1],[0,1,0,0],[0,-1,0,0]]],[[[0,1,1,1],[0,0,1,0],[-1,-1,-1,-1],[-1,-1,0,0]]],[[[-1,0,1,1],[-1,-1,-1,0],[-1,-1,-1,-1],[1,1,1,1]]],[[[0,0,1,1],[-1,-1,-1,-1],[-1,-1,-1,-1],[0,0,-1,-1]]],[[[0,0,0,0],[1,1,1,1],[0,-1,-1,0],[-1,-1,-1,-1]]]],"w3":[[[[0,0,0],[0,0,0],[0,-1,-1]],[[0,1,0],[1,1,0],[-1,-1,-1]],[[0,0,-1],[-1,-1,-1],[1,1,1]]],[[[0,-1,0],[0,1,1],[1,1,1]],[[0,1,-1],[-1,0,1],[1,1,0]],[[1,-1,1],[1,1,-1],[-1,-1,-1]]],[[[1,0,0],[0,1,0],[-1,1,1]],[[0,-1,-1],[1,1,0],[0,0,1]],[[-1,1,1],[-1,-1,1],[0,-1,-1]]],[[[0,1,1],[0,-1,1],[1,1,1]],[[0,1,1],[1,0,1],[-1,-1,1]],[[0,-1,-1],[0,0,0],[1,0,1]]],[[[1,-1,0],[0,0,1],[1,1,0]],[[1,-1,-1],[0,-1,1],[1,1,1]],[[0,1,0],[1,-1,-1],[0,1,-1]]],[[[1,1,1],[1,1,1],[-1,0,0]],[[-1,-1,0],[1,1,1],[-1,-1,-1]],[[1,1,1],[0,-1,-1],[1,1,1]]],[[[1,0,0],[0,1,0],[-1,-1,-1]],[[-1,0,1],[0,-1,-1],[1,1,1]],[[-1,-1,-1],[0,-1,-1],[1,1,1]]],[[[0,0,-1],[-1,-1,0],[1,1,0]],[[1,1,0],[0,-1,-1],[0,-1,1]],[[0,-1,0],[-1,1,1],[-1,-1,1]]],[[[1,0,0],[-1,-1,-1],[1,1,1]],[[0,1,1],[-1,-1,-1],[1,1,1]],[[1,0,0],[-1,-1,-1],[0,1,0]]],[[[-1,1,-1],[0,1,0],[1,0,-1]],[[0,0,1],[0,1,0],[-1,1,0]],[[-1,1,-1],[0,1,-1],[0,0,0]]],[[[-1,1,-1],[0,1,-1],[-1,-1,0]],[[1,-1,1],[0,-1,-1],[0,0,0]],[[-1,0,1],[-1,0,-1],[1,1,1]]],[[[1,0,1],[1,1,1],[-1,1,1]],[[1,0,-1],[0,-1,-1],[0,-1,1]],[[1,0,-1],[0,0,0],[0,1,-1]]],[[[0,0,0],[0,1,1],[0,-1,-1]],[[0,1,1],[1,0,1],[0,-1,-1]],[[0,0,0],[0,1,1],[-1,-1,-1]]],[[[-1,-1,-1],[-1,0,1],[1,1,0]],[[-1,-1,0],[-1,1,-1],[0,0,-1]],[[0,-1,0],[0,-1,1],[0,1,1]]],[[[0,-1,-1],[1,1,1],[0,0,1]],[[1,0,-1],[1,1,1],[-1,-1,1]],[[-1,0,-1],[0,0,0],[0,0,0]]],[[[0,0,1],[0,-1,-1],[0,1,1]],[[0,0,-1],[1,-1,-1],[1,1,0]],[[0,1,1],[0,-1,-1],[0,0,0]]],[[[0,-1,-1],[0,-1,0],[-1,0,0]],[[1,0,-1],[-1,1,-1],[1,1,0]],[[-1,-1,-1],[1,-1,0],[-1,-1,0]]],[[[1,0,0],[-1,1,1],[1,1,0]],[[1,1,-1],[1,1,-1],[0,0,1]],[[1,0,-1],[0,0,1],[1,1,0]]],[[[0,1,1],[0,-1,1],[0,-1,-1]],[[-1,0,1],[-1,-1,-1],[1,1,0]],[[-1,-1,-1],[1,-1,-1],[1,1,0]]],[[[1,1,0],[-1,0,-1],[-1,1,0]],[[0,0,-1],[-1,0,-1],[1,1,1]],[[-1,-1,-1],[0,0,1],[0,1,0]]],[[[-1,-1,-1],[-1,0,1],[0,-1,-1]],[[1,1,1],[1,1,0],[-1,-1,0]],[[1,1,1],[1,-1,-1],[-1,-1,1]]],[[[0,0,1],[1,1,1],[-1,1,0]],[[0,-1,-1],[0,-1,-1],[-1,-1,1]],[[0,-1,-1],[-1,-1,0],[-1,0,0]]],[[[0,0,0],[1,0,0],[1,-1,0]],[[-1,-1,0],[0,-1,0],[0,-1,0]],[[-1,-1,0],[0,-1,-1],[0,1,-1]]],[[[-1,-1,1],[0,0,0],[-1,0,0]],[[-1,1,1],[-1,-1,-1],[0,0,0]],[[1,1,-1],[-1,-1,-1],[1,1,1]]]],"wo":[[[[-1,1],[-1,0]],[[1,0],[-1,1]],[[-1,1],[1,-1]],[[-1,1],[-1,1]],[[1,0],[-1,1]],[[-1,1],[-1,-1]],[[0,-1],[1,0]],[[-1,1],[-1,0]],[[-1,-1],[-1,-1]],[[0,0],[0,0]],[[-1,-1],[-1,1]],[[1,0],[0,-1]],[[0,-1],[0,1]],[[1,-1],[-1,1]],[[0,1],[-1,-1]],[[0,0],[1,-1]],[[1,0],[0,-1]],[[0,0],[0,0]],[[-1,1],[1,-1]],[[-1,-1],[0,1]],[[1,-1],[-1,0]],[[1,-1],[1,1]],[[0,0],[1,-1]],[[0,-1],[1,0]]],[[[1,1],[1,-1]],[[-1,-1],[0,-1]],[[0,-1],[-1,1]],[[0,-1],[0,-1]],[[1,0],[1,0]],[[-1,-1],[-1,0]],[[-1,0],[-1,1]],[[1,0],[0,1]],[[-1,-1],[-1,0]],[[0,1],[1,1]],[[0,1],[0,1]],[[1,1],[1,1]],[[-1,-1],[-1,0]],[[-1,1],[1,-1]],[[-1,-1],[-1,-1]],[[-1,-1],[-1,0]],[[0,0],[1,1]],[[1,0],[0,0]],[[-1,0],[-1,1]],[[0,-1],[1,-1]],[[-1,0],[1,0]],[[0,1],[1,-1]],[[0,1],[0,0]],[[-1,-1],[-1,1]]],[[[1,1],[0,-1]],[[0,-1],[1,1]],[[-1,0],[-1,1]],[[1,1],[0,0]],[[0,-1],[0,1]],[[1,0],[0,0]],[[1,0],[-1,1]],[[0,-1],[-1,0]],[[1,-1],[-1,0]],[[-1,0],[0,-1]],[[1,0],[-1,0]],[[-1,1],[0,-1]],[[1,-1],[0,1]],[[0,-1],[1,-1]],[[1,0],[-1,1]],[[1,-1],[-1,1]],[[0,1],[1,-1]],[[1,0],[0,-1]],[[0,1],[0,1]],[[0,-1],[1,1]],[[1,0],[0,0]],[[-1,0],[1,0]],[[-1,0],[0,-1]],[[0,0],[1,0]]],[[[1,-1],[1,1]],[[0,0],[1,-1]],[[0,1],[-1,1]],[[1,0],[1,1]],[[-1,-1],[1,0]],[[1,0],[1,1]],[[-1,-1],[1,-1]],[[1,-1],[-1,0]],[[1,-1],[1,-1]],[[-1,0],[-1,-1]],[[0,-1],[1,-1]],[[0,0],[0,0]],[[-1,0],[1,-1]],[[-1,-1],[-1,0]],[[1,0],[0,-1]],[[-1,0],[0,0]],[[-1,1],[1,0]],[[1,1],[-1,-1]],[[-1,0],[0,0]],[[-1,-1],[0,-1]],[[1,0],[1,1]],[[-1,0],[-1,0]],[[-1,1],[-1,0]],[[1,0],[1,1]]],[[[-1,-1],[1,0]],[[-1,-1],[-1,0]],[[0,-1],[1,0]],[[-1,0],[1,-1]],[[-1,1],[0,0]],[[-1,-1],[1,0]],[[1,1],[-1,-1]],[[-1,-1],[0,1]],[[-1,-1],[0,0]],[[1,1],[0,1]],[[-1,1],[-1,-1]],[[0,0],[0,0]],[[0,0],[-1,0]],[[0,1],[-1,0]],[[-1,-1],[1,1]],[[-1,-1],[1,0]],[[1,1],[-1,-1]],[[-1,-1],[1,1]],[[1,0],[0,0]],[[-1,0],[0,0]],[[-1,-1],[1,-1]],[[1,1],[-1,-1]],[[0,1],[0,0]],[[1,0],[-1,-1]]],[[[0,-1],[0,1]],[[0,1],[1,-1]],[[1,0],[-1,0]],[[0,0],[0,1]],[[0,1],[0,0]],[[-1,1],[1,-1]],[[-1,0],[1,-1]],[[-1,1],[0,0]],[[-1,1],[1,-1]],[[0,-1],[0,-1]],[[0,1],[0,-1]],[[1,-1],[-1,1]],[[0,1],[1,-1]],[[0,-1],[0,0]],[[-1,1],[0,0]],[[0,1],[0,0]],[[-1,-1],[1,1]],[[0,-1],[-1,-1]],[[0,-1],[1,1]],[[0,1],[1,-1]],[[-1,1],[1,1]],[[0,-1],[-1,0]],[[0,-1],[-1,-1]],[[0,0],[1,1]]],[[[-1,-1],[-1,0]],[[-1,1],[0,1]],[[-1,-1],[1,0]],[[-1,0],[0,1]],[[-1,1],[1,0]],[[-1,-1],[-1,0]],[[1,1],[-1,0]],[[1,1],[-1,-1]],[[-1,1],[-1,-1]],[[1,0],[0,-1]],[[0,1],[-1,0]],[[1,1],[-1,-1]],[[-1,1],[-1,1]],[[0,-1],[-1,1]],[[-1,-1],[0,1]],[[-1,1],[0,-1]],[[-1,-1],[0,1]],[[-1,-1],[1,-1]],[[-1,0],[1,1]],[[-1,-1],[1,1]],[[-1,0],[-1,0]],[[1,-1],[0,1]],[[0,0],[1,-1]],[[-1,0],[-1,1]]],[[[1,1],[1,0]],[[1,0],[-1,0]],[[0,1],[-1,-1]],[[0,0],[0,-1]],[[0,0],[0,-1]],[[1,1],[1,0]],[[-1,0],[-1,-1]],[[-1,-1],[1,1]],[[1,1],[0,0]],[[-1,1],[0,1]],[[-1,-1],[-1,0]],[[-1,-1],[1,0]],[[1,-1],[-1,1]],[[1,0],[1,0]],[[1,1],[-1,0]],[[1,0],[-1,-1]],[[0,0],[0,-1]],[[0,-1],[0,1]],[[1,1],[-1,-1]],[[1,0],[-1,0]],[[1,1],[0,-1]],[[-1,0],[1,0]],[[-1,1],[0,0]],[[1,0],[-1,-1]]],[[[-1,-1],[-1,0]],[[0,0],[1,-1]],[[1,0],[0,1]],[[1,1],[1,1]],[[0,0],[0,0]],[[0,1],[-1,0]],[[0,0],[0,-1]],[[0,-1],[1,0]],[[-1,0],[-1,0]],[[1,0],[1,-1]],[[0,0],[0,-1]],[[-1,-1],[0,0]],[[-1,0],[-1,1]],[[-1,-1],[0,-1]],[[-1,1],[-1,-1]],[[1,0],[-1,1]],[[-1,1],[1,0]],[[0,1],[1,-1]],[[1,0],[0,0]],[[0,0],[-1,-1]],[[-1,0],[0,1]],[[-1,1],[1,0]],[[0,0],[1,1]],[[-1,1],[0,1]]],[[[-1,0],[1,0]],[[1,0],[-1,-1]],[[-1,1],[1,0]],[[-1,1],[1,-1]],[[1,-1],[-1,-1]],[[0,1],[1,0]],[[0,-1],[-1,-1]],[[0,-1],[1,1]],[[0,-1],[1,0]],[[1,-1],[-1,1]],[[-1,-1],[0,-1]],[[-1,-1],[0,1]],[[1,-1],[0,0]],[[0,0],[-1,-1]],[[-1,0],[1,-1]],[[-1,0],[1,-1]],[[-1,1],[-1,-1]],[[0,0],[1,1]],[[0,1],[1,-1]],[[-1,-1],[0,0]],[[-1,1],[1,-1]],[[0,0],[-1,-1]],[[0,0],[-1,1]],[[0,1],[-1,-1]]]],"t1":[3,5,6,11,5,5,7,2,6,6,10,7],"t3":[7,11,10,10,10,13,11,10,10,9,10,9,8,11,10,10,10,11,13,10,10,13,9,10],"bo":[2,-1,-3,2,1,2,0,-3,0,1]};
 // WEIGHTS-END
+// BRIDGE-BEGIN
+const BRIDGE = "# MicroPython for the RP2040 on the Tiny Tapeout demo board.\n# USB serial <-> chip UART (ui[3] = RX of the chip, uo[4] = TX of the chip, 9600 baud).\n#\n# The writing pad page and pad/send_digit.py paste this file into the board's\n# REPL themselves.  To run it by hand:  mpremote run pad/tt_bridge.py\n#\n# PC -> board:  \"D\" + 196 characters 0/1 (14 rows of 14 pixels, 1 = ink) + newline\n# board -> PC:  \"DIGIT n\", or \"LENET ERROR ...\" lines\nimport sys, time\nfrom machine import UART, Pin\n\ntry:\n    from ttboard.demoboard import DemoBoard\n    from ttboard.mode import RPMode\n    tt = DemoBoard.get()\n    tt.shuttle.tt_um_pe8sutd_lenet5.enable()\n    tt.mode = RPMode.ASIC_RP_CONTROL\n    tt.ui_in.value = 0x08            # ui[3] idle high, ui[2] = 0: 9600 baud, ui[0] = 0: RX on ui[3]\n    tt.clock_project_PWM(10_000_000)\n    tt.reset_project(True)\n    time.sleep_ms(10)\n    tt.reset_project(False)\nexcept Exception as e:\n    print(\"LENET ERROR setup:\", e)\n\n# GPIO12 drives ui[3], GPIO13 reads uo[4]: UART0 of the RP2040\nuart = UART(0, baudrate=9600, tx=Pin(12), rx=Pin(13), timeout=10)\n\n\ndef frame(bits):\n    body = bytearray()\n    for r in range(14):\n        for h in (0, 7):\n            v = 0\n            for i in range(7):\n                if bits[14 * r + h + i] == \"1\":\n                    v |= 1 << (i + 1)\n            body.append(v)\n    out = bytearray()\n    for c in range(10):\n        for g in range(4):\n            out.append(c << 3 | g << 1 | 1)\n            out.extend(body)\n    return out\n\n\nprint(\"LENET READY\")\nwhile True:\n    line = sys.stdin.readline().strip()\n    if not line.startswith(\"D\") or len(line) != 197:\n        continue\n    while uart.any():\n        uart.read()\n    uart.write(frame(line[1:]))     # 1160 bytes: about 1.2 s at 9600 baud\n    t0 = time.ticks_ms()\n    ans = None\n    while ans is None and time.ticks_diff(time.ticks_ms(), t0) < 3000:\n        b = uart.read(1)\n        # uo[4] doubles as display segment E: ignore the noise it makes between answers\n        if b and 0x30 <= b[0] <= 0x39:\n            ans = b[0] - 0x30\n    print(\"DIGIT %d\" % ans if ans is not None else \"LENET ERROR no answer from the chip\")\n";
+// BRIDGE-END
 
 // ---- exact integer model of the chip -------------------------------------------------
 function scores(px, W) {
@@ -124,7 +128,7 @@ if (typeof document !== "undefined") {
     px = rasterise(strokes, W.pix_t); if (!px) return;
     const g = $("grid").getContext("2d"); g.clearRect(0, 0, 14, 14); g.fillStyle = css("--ink"); px.forEach((r, y) => r.forEach((v, x) => v && g.fillRect(x, y, 1, 1)));
     const sc = scores(px, W), d = sc.indexOf(Math.max(...sc)); bars(sc);
-    if (writer) { show(null); await writer.write(frame(px)); say(`Sent. The model expects ${d}; waiting for the chip.`); }
+    if (writer) { show(null); await send(px); say(`Sent (takes about ${board || $("baud").value === "9600" ? "1.2 s" : "0.1 s"}). The model expects ${d}; waiting for the chip.`); }
     else { show(d); say(`Model result: ${d}`); }
   }
   const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * 392 / r.width, (e.clientY - r.top) * 392 / r.height]; };
@@ -133,14 +137,40 @@ if (typeof document !== "undefined") {
   cv.onpointerup = cv.onpointercancel = () => { cur = null; timer = setTimeout(recognise, 450); };
   $("clear").onclick = () => { clearTimeout(timer); strokes = []; px = null; paint(); show(null); bars(null); $("grid").getContext("2d").clearRect(0, 0, 14, 14); say(""); };
   $("send").onclick = () => px ? recognise() : say("Write a digit first.");
+  $("link").onchange = () => $("baudl").hidden = $("link").value !== "adapter";
+  const enc = new TextEncoder();
+  let board = false, ready = null;
+  async function send(px) {
+    if (board) await writer.write(enc.encode("D" + px.flat().join("") + "\n"));
+    else await writer.write(frame(px));
+  }
   $("conn").onclick = async () => {
     if (!navigator.serial) return say("This browser has no Web Serial. Use Chrome or Edge on a computer.");
-    try { port = await navigator.serial.requestPort(); await port.open({ baudRate: +$("baud").value }); } catch (e) { return say("Not connected: " + e.message); }
-    writer = port.writable.getWriter(); $("conn").disabled = true; $("conn").textContent = "Connected"; $("send").disabled = false; say("Connected. Write a digit.");
-    const rd = port.readable.getReader();
-    try { for (;;) { const { value, done } = await rd.read(); if (done) break; for (const b of value) if (b >= 48 && b < 58) { show(b - 48); say(`Chip result: ${b - 48}`); } } }
-    catch (e) { say("Connection lost: " + e.message); }
-    writer = null; $("conn").disabled = false; $("conn").textContent = "Connect chip"; $("send").disabled = true;
+    board = $("link").value === "board";
+    try { port = await navigator.serial.requestPort(); await port.open({ baudRate: board ? 115200 : +$("baud").value }); }
+    catch (e) { return say("Not connected: " + e.message); }
+    writer = port.writable.getWriter(); $("conn").disabled = true; $("conn").textContent = "Connected";
+    const rd = port.readable.getReader(), dec = new TextDecoder();
+    const got = d => { show(d); say(`Chip result: ${d}`); };
+    let buf = "";
+    const reading = (async () => {
+      try { for (;;) { const { value, done } = await rd.read(); if (done) break;
+        if (!board) { for (const b of value) if (b >= 48 && b < 58) got(b - 48); continue; }
+        buf += dec.decode(value, { stream: true }); let i;
+        while ((i = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          if (l === "LENET READY" && ready) ready();
+          else if (/^DIGIT \d$/.test(l)) got(+l[6]);
+          else if (l.startsWith("LENET ERROR")) say("Board: " + l.slice(12)); } } }
+      catch (e) { say("Connection lost: " + e.message); }
+      writer = null; $("conn").disabled = false; $("conn").textContent = "Connect chip"; $("send").disabled = true; })();
+    if (board) {
+      // paste the bridge into the board's MicroPython: Ctrl-C, paste mode, code, Ctrl-D
+      say("Starting the bridge on the demo board...");
+      const ok = new Promise(res => { ready = res; setTimeout(() => res("timeout"), 15000); });
+      await writer.write(enc.encode("\x03\x03\x05" + BRIDGE.replace(/\n/g, "\r") + "\x04"));
+      if (await ok === "timeout") return say("The board did not start the bridge. Is it a Tiny Tapeout demo board with its MicroPython firmware?");
+    }
+    $("send").disabled = false; say("Connected. Write a digit." + (board ? "" : " Set ui[0] = 1 and ui[2] = " + ($("baud").value === "9600" ? 0 : 1) + "."));
   };
   paint(); bars(null); show(null); matchMedia("(prefers-color-scheme:dark)").addEventListener("change", paint);
 }
